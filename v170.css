@@ -1,0 +1,66 @@
+/* v170.css —— 打包成 APK / 内置 WebView 时的屏幕适配补丁
+   1) 整个界面能左右拖着滑动、右边露出空隙：桌面网格 #desktopGrid 用「负 margin + 正 padding」
+      做四周出血（v54.css），盒子实际宽 = 屏宽 + 80px，超出手机容器；容器没被真正裁掉时整页就能横拖。
+      这里不改图标位置（负边距原样保留），只在桌面层把横向裁掉、禁止横向回弹。
+   2) 刘海 / 灵动岛 / 状态栏 / 手势条盖住内容（WebView 里 env(safe-area-inset-*) 常为 0）。
+   只动布局，不改功能与交互。 */
+
+/* ---------- 1. 锁死横向滑动 ---------- */
+html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden !important;
+    overscroll-behavior-x: none !important;
+}
+.phone { max-width: 100% !important; overflow-x: hidden !important; }
+html.xfull .phone {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+}
+#desktop, .desktop {
+    max-width: 100%;
+    overflow-x: hidden !important;
+    overscroll-behavior-x: none !important;
+}
+#desktop .desktop-grid {
+    overflow-x: hidden !important;
+    overscroll-behavior-x: none !important;
+}
+/* 横向长条（分类 / 标签 / 快捷）保持能滑，这是设计意图，只禁止它们带动整页 */
+.app-charbar, .fm-cats, .cd-tabs, .hl-tabs, .drm-opts, .drm-quick, .ic-chips, .sx-chips,
+.st-quick, .rd-tools, .cf-chips, .xf-list, .tr-shelf, .tr-itabs, .nw-strip, .fp-slides,
+#mcpSeg, .bd-chips, .nest-pick, .xmp-tabs, .xmp-vend, .fl-love-cats, .fl-history-tabs,
+.flv-dests, .hart-chips, .mh-chips, .drm-stat, .drm-lt, .mp-pcs {
+    overscroll-behavior-x: contain !important;
+}
+
+/* ---------- 2. 安全区（刘海 / 灵动岛 / 手势条） ---------- */
+:root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sat-f: max(var(--sat), var(--sat-min, 0px));
+    --sab-f: max(var(--sab), var(--sab-min, 0px));
+    --sal-f: max(var(--sal), var(--sal-min, 0px));
+    --sar-f: max(var(--sar), var(--sar-min, 0px));
+    --top-h: calc(var(--sat-f) + var(--sb-h));
+}
+.status-bar {
+    padding-left: calc(30px + var(--sal-f));
+    padding-right: calc(26px + var(--sar-f));
+}
+.desktop { padding-top: calc(var(--top-h) + 20px); }
+.lock-screen { padding-top: calc(var(--top-h) + 32px); }
+.app-screen, .fx-dm, .hl-char { padding-top: var(--top-h); }
+.mt-chat { padding-top: calc(var(--top-h) - 4px); }
+.stg-bar { padding-top: calc(var(--top-h) - 4px); }
+.al-vt { padding-top: calc(var(--top-h) - 2px) !important; }
+.phone-banner { top: calc(var(--top-h) - 4px); }
+.peek-banner.show { top: calc(var(--top-h) - 2px); }
+.hm-bar { top: calc(var(--top-h) - 10px); }
+#desktopDock, .dock { padding-bottom: calc(8px + var(--sab-f)) !important; }
+.input-area { padding-bottom: calc(6px + var(--sab-f)); }
+.ic-nav, .ff-nav { padding-bottom: calc(6px + var(--sab-f)); }
+.hm-dots { margin-bottom: calc(2px + var(--sab-f)); }
