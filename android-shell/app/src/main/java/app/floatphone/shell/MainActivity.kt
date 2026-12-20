@@ -1191,6 +1191,10 @@ private fun deleteCachedSharedVideoInternal(cacheId: String): Boolean {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
+            // Honor the site's width=device-width viewport instead of rendering a wide
+            // desktop layout and scaling the whole page down to fit the phone.
+            useWideViewPort = true
+            loadWithOverviewMode = false
             mediaPlaybackRequiresUserGesture = false
             // 一起看本地解析服务通常是 http://127.0.0.1:8765；页面是 https，
             // WebView 默认会把这种混合内容拦掉，导致本地解析永远走不到。
