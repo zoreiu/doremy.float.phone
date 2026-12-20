@@ -54,6 +54,11 @@ export interface AssemblerInput {
     appTags?: string[];
     featureFilterEnabled?: boolean;
     nativeToolHistory?: boolean;
+    /**
+     * 会话自己的聊天历史必须进请求，不看预设里有没有开启「短期记忆 / 聊天历史」标记。
+     * 给剧情这类「没有历史就无法继续」的应用用；其他应用保持默认。
+     */
+    alwaysInjectHistory?: boolean;
     initialStateValues?: StateValue[];
     followUpCount?: number;
     followUpDelay?: number;
@@ -885,10 +890,11 @@ export function assemblePromptPayload(input: AssemblerInput): LLMMessage[] {
     const historyMarkerPrompt = preset
         ? preset.prompts.find(p => p.marker && (p.identifier === "shortTermMemory" || p.identifier === "chatHistory"))
         : undefined;
-    // 条目存在且开启才注入；条目被关闭或预设中没有该条目都不注入（没有就没有）。
-    // 仅在完全未选择预设时保持注入兜底。
-    const historyInjectionEnabled = !preset
-        || (historyMarkerPrompt ? isPromptEnabled(historyMarkerPrompt, preset.prompt_order) : false);
+    // 预设显式关闭 shortTermMemory/chatHistory 时不注入；但空预设/自定义预设里
+    // 根本没有这个标记时必须保留历史兜底，否则角色看不到用户的任何消息。
+    const historyInjectionEnabled = input.alwaysInjectHistory === true || !preset
+        || !historyMarkerPrompt
+        || isPromptEnabled(historyMarkerPrompt, preset.prompt_order);
     const useChronologicalShortTerm = Boolean(input.unifiedRecentItems && input.unifiedRecentItems.length > 0);
 
     if (!historyInjectionEnabled) {
@@ -1185,6 +1191,8 @@ export function formatRichMediaForHistory(msg: ChatMessage, userName: string, ch
             });
         case "contact_card":
             return `[名片:${d?.contactCardName || d?.label || "联系人"}]`;
+        case "family_card":
+            return `[亲属卡邀请:${d?.familyCardId || ""}:${d?.familyCardLabel || "亲属卡"}:每月额度¥${d?.familyCardMonthlyLimit || 0}:发卡方=${d?.familyCardIssuerType === "character" ? "角色" : "用户"}:状态=${d?.familyCardClaimStatus || "pending"}]`;
         case "app_card": {
             const historyText = d?.appHistoryText?.trim();
             if (historyText) return historyText;

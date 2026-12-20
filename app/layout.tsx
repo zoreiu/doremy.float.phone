@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
+import { AutoBackupScheduler } from "@/components/auto-backup-scheduler";
 import { ChatPluginBootstrap } from "@/components/chat-plugin-bootstrap";
 import { ChatReasoningVisibilityController } from "@/components/chat-reasoning-visibility-controller";
+import { StoragePersistence } from "@/components/storage-persistence";
 import { CSSImportEnhancer } from "@/components/css-import-enhancer";
+import { NetlifyBadgeKiller } from "@/components/netlify-badge-killer";
 import { PWAManifestInjector } from "@/components/pwa-manifest-injector";
 import { PWARegistrar } from "@/components/pwa-registrar";
 import { DeviceCompatibilityBootstrap } from "@/components/device-compatibility-bootstrap";
@@ -46,6 +49,9 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
       <body>
+        <NetlifyBadgeKiller />
+        <StoragePersistence />
+        <AutoBackupScheduler />
         <PWAManifestInjector />
         <PWARegistrar />
         <DeviceCompatibilityBootstrap />

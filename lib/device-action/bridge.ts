@@ -36,10 +36,13 @@ type DeviceActionBridgeLike = {
   focusLockScheduleCancel?: (id: string) => boolean;
   consumeScheduledFocus?: () => string;
   appLockStart?: (json: string) => string;
+  appLockSchedule?: (json: string) => string;
+  appLockScheduleCancel?: (id: string) => boolean;
   appLockStop?: () => string;
   appLockTemporaryPass?: (minutes: number) => string;
   appLockStatus?: () => string;
   appLockReveal?: () => string;
+  appLockConsumeTrustEvents?: () => string;
   scheduleFocusPassCheckIn?: (json: string) => string;
   cancelFocusPassCheckIn?: (passId: string) => boolean;
   consumePendingFocusPassCheckIn?: () => string;
@@ -198,6 +201,18 @@ export function appLockStart(payload: Record<string, unknown>): DeviceActionResu
   }
 }
 
+/** 原生定时应用锁：由 AlarmManager 负责执行，WebView 退出不影响预约。 */
+export function appLockSchedule(payload: Record<string, unknown>): DeviceActionResult {
+  try {
+    const raw = bridge()?.appLockSchedule?.(JSON.stringify(payload));
+    if (raw === undefined) return { ok: false, reason: "当前 App 版本不支持定时锁应用" };
+    return parseResult(raw, "定时锁应用失败");
+  } catch { return { ok: false, reason: "定时锁应用失败" }; }
+}
+export function appLockScheduleCancel(id: string): boolean {
+  try { return bridge()?.appLockScheduleCancel?.(id) === true; } catch { return false; }
+}
+
 export function appLockStop(): DeviceActionResult {
   try {
     const raw = bridge()?.appLockStop?.();
@@ -218,17 +233,17 @@ export function appLockTemporaryPass(minutes: number): DeviceActionResult {
   }
 }
 
-export function appLockStatus(): { ok: boolean; running: boolean; target?: string; label?: string; charId?: string; expiresAt?: number; usageStatsAccess?: boolean; accessibilityFallbackAvailable?: boolean; monitoringAvailable?: boolean } {
+export function appLockStatus(): { ok: boolean; running: boolean; target?: string; label?: string; charId?: string; expiresAt?: number; startedAt?: number; usageStatsAccess?: boolean; accessibilityFallbackAvailable?: boolean; monitoringAvailable?: boolean } {
   try {
     const raw = bridge()?.appLockStatus?.();
     if (!raw) return { ok: false, running: false };
-    return JSON.parse(raw) as { ok: boolean; running: boolean; target?: string; label?: string; charId?: string; expiresAt?: number; usageStatsAccess?: boolean; accessibilityFallbackAvailable?: boolean; monitoringAvailable?: boolean };
+    return JSON.parse(raw) as { ok: boolean; running: boolean; target?: string; label?: string; charId?: string; expiresAt?: number; startedAt?: number; usageStatsAccess?: boolean; accessibilityFallbackAvailable?: boolean; monitoringAvailable?: boolean };
   } catch {
     return { ok: false, running: false };
   }
 }
 
-/** 只在网页侧好感度阈值已通过后调用；锁页永远不显示这个值。 */
+/** 只在网页侧信任分门槛已通过后调用；锁页永远不显示这个值。 */
 export function appLockReveal(): { ok: boolean; password?: string; reason?: string } {
   try {
     const raw = bridge()?.appLockReveal?.();
@@ -236,6 +251,26 @@ export function appLockReveal(): { ok: boolean; password?: string; reason?: stri
     return JSON.parse(raw) as { ok: boolean; password?: string; reason?: string };
   } catch {
     return { ok: false, reason: "密码读取失败" };
+  }
+}
+
+export type AppLockTrustEvent = {
+  id?: string;
+  type?: "lock_complete" | "lock_early";
+  charId?: string;
+  minutes?: number;
+  at?: number;
+};
+
+/** 读取并清空原生记录的锁机信任事件（完成/中途解除）。 */
+export function consumeAppLockTrustEvents(): AppLockTrustEvent[] {
+  try {
+    const raw = bridge()?.appLockConsumeTrustEvents?.();
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((item): item is AppLockTrustEvent => Boolean(item && typeof item === "object")) : [];
+  } catch {
+    return [];
   }
 }
 

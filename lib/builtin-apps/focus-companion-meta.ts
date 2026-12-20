@@ -262,7 +262,7 @@ export const FOCUS_COMPANION_MANIFEST: InstalledCustomApp["manifest"] =
         {
           "id": "invite-sleep",
           "name": "邀我一起睡",
-          "description": "主动邀请用户一起睡（小憩/午睡/长睡眠）。会写进 APP 的邀请记录并给他发一条通知；他打开 APP 就能一键躺下，你会说一句哄他入睡的话。",
+          "description": "主动邀请用户一起睡（小憩/午睡/长睡眠），可选指定开始时间（HH:MM，今天已过则排到明天）。会写进邀请记录并通知他；他答应后：没带时间一键躺下，带了时间到点自动开始（需 APP 在线）。",
           "parameterSchema": {
             "type": "object",
             "properties": {
@@ -277,6 +277,10 @@ export const FOCUS_COMPANION_MANIFEST: InstalledCustomApp["manifest"] =
               "note": {
                 "type": "string",
                 "description": "你想对他说的一句话"
+              },
+              "time": {
+                "type": "string",
+                "description": "可选开始时间 HH:MM（24 小时制）；今天已过则排到明天。带上后用户答应即预约，到点自动开始（需 APP 在线）"
               }
             }
           },
@@ -331,20 +335,9 @@ export const FOCUS_COMPANION_MANIFEST: InstalledCustomApp["manifest"] =
           "handler": "passVerdict"
         },
         {
-          "id": "reveal-app-lock-password",
-          "name": "问应用锁密码",
-          "description": "当角色自己用「锁住一个应用」锁了用户的某个应用，而用户来求密码时调用。只有当前好感度达到设定阈值才会返回密码；没到阈值会返回「还不肯告诉你」，角色应继续逗他而不是编造密码。锁页、设置页和通知里都不会显示这个密码。",
-          "parameterSchema": {
-            "type": "object",
-            "properties": {}
-          },
-          "visibility": "shared",
-          "handler": "revealAppLockPassword"
-        },
-        {
           "id": "start-app-lock",
           "name": "锁住一个应用",
-          "description": "角色主动锁住用户手机上的单个应用。app 传应用显示名或包名；可选 durationMinutes（分钟，默认 30，最多 360）。锁页展示角色留言，并提供返回对应私聊的入口；用户可申请 1-5 分钟临时通行，或输入角色通过工具告知的密码解锁。密码由系统生成且不会直接显示，角色可在好感度达到阈值后用「问应用锁密码」决定是否告知。系统关键应用会被代码层拒绝。",
+          "description": "角色主动锁住用户手机上的单个应用。app 传应用显示名或包名；可选 durationMinutes（分钟，默认 30，最多 360）。锁页只有密码框，并提供返回对应私聊的入口；密码由系统生成且不会显示在锁页。是否告诉密码或解锁由信任分决定（初始 50，80 可解锁；不足时用惩罚库证据任务或临时通行）。好感度不参与判断。",
           "parameterSchema": {
             "type": "object",
             "properties": {
@@ -469,21 +462,30 @@ export const FOCUS_COMPANION_MANIFEST: InstalledCustomApp["manifest"] =
       {
         "id": "invite-sleep",
         "name": "邀我一起睡",
-        "description": "主动邀请用户一起睡（小憩/午睡/长睡眠）。会写进 APP 的邀请记录并给他发一条通知；他打开 APP 就能一键躺下，你会说一句哄他入睡的话。",
+        "description": "主动邀请用户一起睡（小憩/午睡/长睡眠），可选指定开始时间（HH:MM，今天已过则排到明天）。会写进邀请记录并通知他；他答应后：没带时间一键躺下，带了时间到点自动开始（需 APP 在线）。",
         "parameterSchema": {
           "type": "object",
           "properties": {
             "mode": {
               "type": "string",
-              "description": "小憩 / 午睡 / 长睡眠，默认午睡"
+              "enum": [
+                "小憩",
+                "午睡",
+                "长睡眠"
+              ],
+              "description": "睡法"
             },
             "minutes": {
               "type": "number",
-              "description": "计划睡多久（分钟），0 表示不定时"
+              "description": "时长分钟数，默认 30"
             },
             "note": {
               "type": "string",
-              "description": "你想对他说的一句话"
+              "description": "想说的话（可选）"
+            },
+            "time": {
+              "type": "string",
+              "description": "可选开始时间 HH:MM；今天已过自动排到明天。带了时间他答应后到点自动开始"
             }
           }
         },
@@ -538,20 +540,9 @@ export const FOCUS_COMPANION_MANIFEST: InstalledCustomApp["manifest"] =
         "handler": "passVerdict"
       },
       {
-        "id": "reveal-app-lock-password",
-        "name": "问应用锁密码",
-        "description": "当角色自己用「锁住一个应用」锁了用户的某个应用，而用户来求密码时调用。只有当前好感度达到设定阈值才会返回密码；没到阈值会返回「还不肯告诉你」，角色应继续逗他而不是编造密码。锁页、设置页和通知里都不会显示这个密码。",
-        "parameterSchema": {
-          "type": "object",
-          "properties": {}
-        },
-        "visibility": "shared",
-        "handler": "revealAppLockPassword"
-      },
-      {
         "id": "start-app-lock",
         "name": "锁住一个应用",
-        "description": "角色主动锁住用户手机上的单个应用。app 传应用显示名或包名；锁页只有密码框，没有聊天。密码由系统生成且不展示，用户来 Float 找角色求情；角色可在好感度达到阈值后用「问应用锁密码」决定是否告诉。不要锁桌面、设置、电话、短信或输入法。",
+        "description": "角色主动锁住用户手机上的单个应用。app 传应用显示名或包名；可选 durationMinutes（分钟，默认 30，最多 360）。锁页只有密码框，并提供返回对应私聊的入口；密码由系统生成且不会显示在锁页。是否告诉密码或解锁由信任分决定（初始 50，80 可解锁；不足时用惩罚库证据任务或临时通行）。好感度不参与判断。",
         "parameterSchema": {
           "type": "object",
           "properties": {
@@ -869,21 +860,30 @@ export const FOCUS_COMPANION_MANIFEST: InstalledCustomApp["manifest"] =
       {
         "id": "invite-sleep",
         "name": "邀我一起睡",
-        "description": "主动邀请用户一起睡（小憩/午睡/长睡眠）。会写进 APP 的邀请记录并给他发一条通知；他打开 APP 就能一键躺下，你会说一句哄他入睡的话。",
+        "description": "主动邀请用户一起睡（小憩/午睡/长睡眠），可选指定开始时间（HH:MM，今天已过则排到明天）。会写进邀请记录并通知他；他答应后：没带时间一键躺下，带了时间到点自动开始（需 APP 在线）。",
         "parameterSchema": {
           "type": "object",
           "properties": {
             "mode": {
               "type": "string",
-              "description": "小憩 / 午睡 / 长睡眠，默认午睡"
+              "enum": [
+                "小憩",
+                "午睡",
+                "长睡眠"
+              ],
+              "description": "睡法"
             },
             "minutes": {
               "type": "number",
-              "description": "计划睡多久（分钟），0 表示不定时"
+              "description": "时长分钟数，默认 30"
             },
             "note": {
               "type": "string",
-              "description": "你想对他说的一句话"
+              "description": "想说的话（可选）"
+            },
+            "time": {
+              "type": "string",
+              "description": "可选开始时间 HH:MM；今天已过自动排到明天。带了时间他答应后到点自动开始"
             }
           }
         },
