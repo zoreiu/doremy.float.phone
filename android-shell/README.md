@@ -17,8 +17,8 @@ Android Shell 是一个原生 Android 应用外壳：使用 WebView 加载用户
 
 | 配置 | 值 |
 |---|---:|
-| versionName | 1.0.29 |
-| versionCode | 28 |
+| versionName | 1.0.31 |
+| versionCode | 30 |
 | minSdk | 26 |
 | targetSdk | 34 |
 | compileSdk | 36 |
@@ -94,6 +94,7 @@ Android 覆盖安装要求签名证书匹配。不要通过卸载旧版来解决
 当前源码包含的模块入口包括：
 
 - WebView：站内导航、外链、文件选择、下载和返回键等处理；
+- WebView 按站点的 `width=device-width` viewport 渲染，不把桌面宽页面缩小塞进手机屏幕；
 - 推送：前台连接服务、开机接收器及通知展示；
 - 通知回复：原生回复接收队列和网页侧消费/持久化桥；
 - 通话：来电 Activity、通话控制/浮窗服务及通知操作接收器；
